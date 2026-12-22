@@ -61,3 +61,24 @@ def test_hotelling_store_reporters():
     model.datacollector.collect(model)
     data = model.datacollector.get_model_vars_dataframe()
     assert data.filter(regex="^Store_").iloc[0].to_dict() == expected
+
+
+@pytest.mark.parametrize(
+    "module_name, class_name",
+    [
+        (
+            "examples.boltzmann_wealth_model_network.boltzmann_wealth_model_network.model",
+            "BoltzmannWealthModelNetwork",
+        ),
+        ("examples.hotelling_law.hotelling_law.model", "HotellingModel"),
+    ],
+)
+def test_same_seed_gives_same_run(module_name, class_name):
+    """Two models with the same seed should record the same data."""
+    model_class = getattr(importlib.import_module(module_name), class_name)
+    runs = []
+    for _ in range(2):
+        model = model_class(rng=42)
+        model.run_for(10)
+        runs.append(model.datacollector.get_model_vars_dataframe())
+    assert runs[0].equals(runs[1])
